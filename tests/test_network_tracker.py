@@ -37,6 +37,9 @@ class SubnetHostValidationTests(unittest.TestCase):
         self.assertFalse(tracker.is_valid_ip_in_subnet("not-an-ip"))
         self.assertFalse(tracker.is_valid_ip_in_subnet("2001:db8::1"))
 
+        ipv6_tracker = self.make_tracker("2001:db8::/64")
+        self.assertFalse(ipv6_tracker.is_valid_ip_in_subnet("2001:db8::1"))
+
 
 if __name__ == "__main__":
     unittest.main()
