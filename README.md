@@ -34,4 +34,14 @@ Or run the compiled executable:
 
 ## Data Storage
 
-Host data is stored in `network_hosts.json` for persistent tracking between runs.
+Host data is stored locally in `network_hosts.json` for persistent tracking between runs. This file is generated at runtime and ignored by Git; do not commit real network inventories.
+
+
+## Development checks
+
+The application uses Python's standard library. Run the lightweight regression suite with:
+
+```bash
+python -m unittest discover -s tests -v
+python -m compileall -q network_tracker.py tests
+```
