@@ -13,3 +13,10 @@ env/
 .idea/
 *.swp
 *.swo
+
+# Runtime state and logs (never commit local network inventories)
+/network_hosts.json
+/network_tracker.log
+/dist/network_hosts.json
+/dist/network_tracker.log
+*.log
