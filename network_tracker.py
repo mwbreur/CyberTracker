@@ -207,6 +207,8 @@ class NetworkHostTracker:
     def is_valid_ip_in_subnet(self, ip_str):
         try:
             addr = ip_address(ip_str)
+            if addr.version != self.network.version:
+                return False
             if addr not in self.network or addr.is_multicast or addr.is_loopback:
                 return False
             # Network and broadcast addresses are not hosts on ordinary IPv4 subnets.
