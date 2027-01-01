@@ -1,6 +1,7 @@
 # CyberTracker2026
 
-Network host tracker with a desktop GUI. It scans your local subnet, tracks
+Network host tracker with a desktop GUI (version 1.0.0 — see
+[CHANGELOG.md](CHANGELOG.md)). It scans your local subnet, tracks
 hosts by MAC address, and detects IP changes between runs — so you can see
 what is on your network and what changed since last time.
 
@@ -10,7 +11,13 @@ what is on your network and what changed since last time.
 
 ### Windows executable (no Python needed)
 
-Download or clone this repo and run the main build:
+Download `CyberTracker2026.exe` from the
+[latest GitHub Release](https://github.com/mwbreur/CyberTracker/releases/latest)
+and run it. The exe is unsigned, so Windows SmartScreen may warn on first
+run; each release lists a SHA-256 checksum you can verify against.
+
+Until the first release is published, the same build is committed in this
+repo — download or clone and run:
 
 ```text
 dist\CyberTracker2026.exe
@@ -37,6 +44,18 @@ warning. Scanning relies on system tools (`ping`, ARP table), so results
 can differ slightly per platform and may need the usual firewall prompts
 allowed on first run.
 
+Useful flags (also `python network_tracker.py --help`):
+
+```bash
+python network_tracker.py --version            # print version and exit
+python network_tracker.py --subnet 10.0.0.0/24 # prefill the GUI target
+python network_tracker.py --cli --subnet 192.168.1  # CLI sweep, no GUI
+```
+
+An invalid subnet is rejected with an error explaining the expected
+format — the app never silently scans a different network than the one
+you typed.
+
 ## Features
 
 - Subnet scanning with ping sweep (defaults to your local /24; editable in the GUI)
@@ -58,12 +77,13 @@ three editions of the app:
 | `CyberTracker2026-test.exe` | An older test build. Kept for reference; not documented or supported. |
 | `CyberTracker2026double ports.exe` | An older experimental build (the name suggests a port-scanning variant; its exact differences from the main build are not recorded). Not supported. |
 
-Going forward, new builds should be published as
+New builds are published as
 [GitHub Releases](https://github.com/mwbreur/CyberTracker/releases) assets
 instead of being committed to `dist/`, so clones stay small and each build
-is tied to a version. `.gitignore` now ignores new `dist/*.exe` files; the
-three builds already tracked stay in the repo until they are deliberately
-removed.
+is tied to a version (see [docs/RELEASING.md](docs/RELEASING.md)).
+`.gitignore` ignores new `dist/*.exe` files; the three builds already
+tracked stay in the repo until the first release asset is verified and
+they are deliberately removed.
 
 To build the executable yourself (Windows):
 
@@ -74,7 +94,9 @@ pyinstaller CyberTracker2026.spec
 
 ## Source layout
 
-- `network_tracker.py` — main application (GUI + scanning)
+- `network_tracker.py` — main application (GUI + scanning); `__version__`
+  there is the single source of truth for the app version
+- `CHANGELOG.md` / `docs/RELEASING.md` — version history and release steps
 - `CyberTracker2026.spec` — PyInstaller build configuration
 - `tests/` — regression tests
 - `dist/` — committed Windows builds (see above)

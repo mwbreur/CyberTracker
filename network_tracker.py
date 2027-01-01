@@ -9,6 +9,7 @@ CyberTracker 2026 - Modern Network Host Tracker & Security Scanner
 - Normalized Service Port Keys (Prevents duplicate port/service listings)
 """
 
+import argparse
 import socket
 import subprocess
 import json
@@ -23,6 +24,7 @@ import webbrowser
 from datetime import datetime
 from ipaddress import ip_address, ip_network
 from concurrent.futures import ThreadPoolExecutor
+from itertools import islice
 import logging
 
 # Configure System Logging
@@ -35,6 +37,8 @@ logging.basicConfig(
     ]
 )
 logger = logging.getLogger("CyberTracker")
+
+__version__ = "1.0.0"
 
 # GUI imports check
 GUI_AVAILABLE = False
@@ -63,16 +67,52 @@ COLOR_DANGER = "#F38BA8"      # Red Accent
 # ----------------------------------------------------------------------
 
 def normalize_subnet(input_str):
-    """Normalize user input to valid CIDR subnet string (e.g., 192.168.1.0/24)."""
-    input_str = input_str.strip()
-    if not input_str:
-        return "192.168.1.0/24"
-    if "/" not in input_str:
-        parts = input_str.split(".")
-        if len(parts) >= 3:
-            return f"{parts[0]}.{parts[1]}.{parts[2]}.0/24"
-        return "192.168.1.0/24"
-    return input_str
+    """Normalize user input to a canonical IPv4 CIDR string.
+
+    Accepted: full CIDR (``192.168.1.0/24``, host bits are normalized to
+    the network address), a bare host address (``192.168.1.42`` ->
+    ``192.168.1.0/24``) and the ``192.168.1`` shorthand (-> ``/24``).
+
+    Anything else raises ValueError with a user-facing message. Invalid
+    input is never silently replaced with a different network: for a
+    scanning tool, quietly scanning 192.168.1.0/24 instead of what was
+    typed would be both a UX and a responsible-use problem.
+    """
+    if not isinstance(input_str, str) or not input_str.strip():
+        raise ValueError(
+            "No subnet given. Enter an IPv4 subnet such as 192.168.1.0/24 "
+            "(or the shorthand 192.168.1)."
+        )
+    text = input_str.strip()
+    if ":" in text:
+        raise ValueError(
+            f"Invalid subnet {input_str!r}: IPv6 subnets are not supported "
+            "by this IPv4 scanner. Enter an IPv4 subnet such as 192.168.1.0/24."
+        )
+    if "/" not in text:
+        parts = text.split(".")
+        if len(parts) == 3:
+            text = f"{text}.0/24"
+        elif len(parts) == 4:
+            text = f"{parts[0]}.{parts[1]}.{parts[2]}.0/24"
+        else:
+            raise ValueError(
+                f"Invalid subnet {input_str!r}. Enter an IPv4 subnet such as "
+                "192.168.1.0/24 (or the shorthand 192.168.1)."
+            )
+    try:
+        network = ip_network(text, strict=False)
+    except ValueError:
+        raise ValueError(
+            f"Invalid subnet {input_str!r}. Enter an IPv4 subnet such as "
+            "192.168.1.0/24 (or the shorthand 192.168.1)."
+        ) from None
+    if network.version != 4:
+        raise ValueError(
+            f"Invalid subnet {input_str!r}: IPv6 subnets are not supported "
+            "by this IPv4 scanner. Enter an IPv4 subnet such as 192.168.1.0/24."
+        )
+    return str(network)
 
 
 def get_default_gateway():
@@ -192,12 +232,10 @@ def discover_dhcp_servers(timeout=2.5):
 
 class NetworkHostTracker:
     def __init__(self, subnet="192.168.1.0/24", cache_file="network_hosts.json"):
+        # Raises ValueError on invalid input (see normalize_subnet) rather
+        # than silently scanning a substitute network.
         self.subnet = normalize_subnet(subnet)
-        try:
-            self.network = ip_network(self.subnet, strict=False)
-        except ValueError:
-            self.network = ip_network("192.168.1.0/24")
-            self.subnet = "192.168.1.0/24"
+        self.network = ip_network(self.subnet, strict=False)
 
         self.cache_file = cache_file
         self.hosts = {}
@@ -349,9 +387,9 @@ class NetworkHostTracker:
 # ----------------------------------------------------------------------
 
 class ModernNetworkApp:
-    def __init__(self, root):
+    def __init__(self, root, initial_subnet=None):
         self.root = root
-        self.root.title("CyberTracker 2026 - Network Intelligence & Scanner")
+        self.root.title(f"CyberTracker 2026 v{__version__} - Network Intelligence & Scanner")
         self.root.geometry("1180x780")
         self.root.minsize(950, 650)
         self.root.configure(bg=COLOR_BG)
@@ -359,9 +397,12 @@ class ModernNetworkApp:
         self.port_scan_cancel = False
         self.gui_queue = queue.Queue()
 
-        _, local_ip = get_default_gateway()
-        ip_parts = local_ip.split(".")
-        default_subnet = f"{ip_parts[0]}.{ip_parts[1]}.{ip_parts[2]}.0/24"
+        if initial_subnet:
+            default_subnet = normalize_subnet(initial_subnet)
+        else:
+            _, local_ip = get_default_gateway()
+            ip_parts = local_ip.split(".")
+            default_subnet = f"{ip_parts[0]}.{ip_parts[1]}.{ip_parts[2]}.0/24"
 
         self.tracker = NetworkHostTracker(subnet=default_subnet)
 
@@ -372,7 +413,7 @@ class ModernNetworkApp:
         # Load existing host cache into tree
         self.refresh_inventory_tree()
         self.gui_queue.put(('METRIC_HOSTS', len(self.tracker.hosts)))
-        self.log_msg("CyberTracker initialized. Ready for scan.")
+        self.log_msg(f"CyberTracker v{__version__} initialized. Ready for scan.")
 
     def setup_styles(self):
         self.style = ttk.Style()
@@ -420,7 +461,7 @@ class ModernNetworkApp:
         title_lbl = ttk.Label(header, text="CYBERTRACKER 2026", font=("Segoe UI", 16, "bold"), foreground=COLOR_ACCENT)
         title_lbl.pack(side=tk.LEFT)
 
-        subtitle_lbl = ttk.Label(header, text=" Network Host Discovery & Security Scanner", font=("Segoe UI", 10), foreground=COLOR_MUTED)
+        subtitle_lbl = ttk.Label(header, text=f" Network Host Discovery & Security Scanner  ·  v{__version__}", font=("Segoe UI", 10), foreground=COLOR_MUTED)
         subtitle_lbl.pack(side=tk.LEFT, padx=(5, 0), pady=(4, 0))
 
         subnet_frame = ttk.Frame(header)
@@ -669,7 +710,17 @@ class ModernNetworkApp:
 
     def run_subnet_scan(self):
         raw_subnet = self.subnet_entry.get()
-        subnet = normalize_subnet(raw_subnet)
+        try:
+            subnet = normalize_subnet(raw_subnet)
+        except ValueError as e:
+            # Clear error, no scan, and the typed text stays in the field
+            # so the typo can be fixed. Never scan a substitute network.
+            messagebox.showerror("Invalid subnet", str(e))
+            self.log_msg(f"Scan not started: {e}")
+            self.subnet_entry.focus_set()
+            self.subnet_entry.selection_range(0, tk.END)
+            return
+        # Show the normalized value that will actually be scanned.
         self.subnet_entry.delete(0, tk.END)
         self.subnet_entry.insert(0, subnet)
 
@@ -680,7 +731,14 @@ class ModernNetworkApp:
             self.log_msg(f"Initiating Generative Sweep on {subnet}...")
 
             discovered_count = 0
-            host_list = list(self.tracker.network.hosts())[:254]
+            # Cap the sweep at the first 254 hosts without materializing
+            # a huge network (e.g. a /8) just to slice it.
+            host_list = list(islice(self.tracker.network.hosts(), 254))
+            if self.tracker.network.num_addresses > 256:
+                self.log_msg(
+                    f"Note: {subnet} is larger than a /24; sweeping only the "
+                    f"first {len(host_list)} hosts."
+                )
 
             def probe_host(ip_obj):
                 nonlocal discovered_count
@@ -915,15 +973,62 @@ class ModernNetworkApp:
 # Execution Entry Point
 # ----------------------------------------------------------------------
 
-if __name__ == '__main__':
-    if GUI_AVAILABLE:
+def parse_args(argv=None):
+    parser = argparse.ArgumentParser(
+        prog="CyberTracker",
+        description="Network host tracker: scan a local subnet, track hosts "
+                    "by MAC address, detect IP changes. Only scan networks "
+                    "you own or are authorised to assess.",
+    )
+    parser.add_argument("--version", action="version",
+                        version=f"CyberTracker {__version__}")
+    parser.add_argument("--subnet", metavar="CIDR", default=None,
+                        help="subnet to scan, e.g. 192.168.1.0/24 "
+                             "(shorthand 192.168.1 also works). "
+                             "Default: your local /24.")
+    parser.add_argument("--cli", action="store_true",
+                        help="run a CLI sweep instead of opening the GUI")
+    return parser.parse_args(argv)
+
+
+def detected_local_subnet():
+    _, local_ip = get_default_gateway()
+    parts = local_ip.split(".")
+    return f"{parts[0]}.{parts[1]}.{parts[2]}.0/24"
+
+
+def run_cli(subnet):
+    """CLI sweep. Returns a process exit code; invalid subnet -> 2."""
+    try:
+        tracker = NetworkHostTracker(subnet=subnet or detected_local_subnet())
+    except ValueError as e:
+        print(f"Error: {e}", file=sys.stderr)
+        return 2
+    print(f"CyberTracker {__version__} - CLI sweep of {tracker.subnet}")
+    found = tracker.get_arp_map()
+    print(f"Scan complete. Found {len(found)} hosts.")
+    for ip, mac in found.items():
+        print(f"  {ip}  {mac}")
+    return 0
+
+
+def main(argv=None):
+    args = parse_args(argv)
+    if args.subnet:
+        try:
+            normalize_subnet(args.subnet)
+        except ValueError as e:
+            print(f"Error: {e}", file=sys.stderr)
+            return 2
+    if GUI_AVAILABLE and not args.cli:
         root = tk.Tk()
-        app = ModernNetworkApp(root)
+        app = ModernNetworkApp(root, initial_subnet=args.subnet)
         root.mainloop()
-    else:
+        return 0
+    if not GUI_AVAILABLE and not args.cli:
         print("GUI libraries unavailable. Executing CLI sweep...")
-        tracker = NetworkHostTracker("192.168.1.0/24")
-        found = tracker.get_arp_map()
-        print(f"Scan complete. Found {len(found)} hosts.")
-        for ip, mac in found.items():
-            print(f"IP: {ip:<15} MAC: {mac:<18}")
+    return run_cli(args.subnet)
+
+
+if __name__ == '__main__':
+    sys.exit(main())
