@@ -1,47 +1,104 @@
 # CyberTracker2026
 
-Network host tracker application with GUI. Scans local subnet, tracks hosts by MAC address, and detects IP changes.
+Network host tracker with a desktop GUI. It scans your local subnet, tracks
+hosts by MAC address, and detects IP changes between runs — so you can see
+what is on your network and what changed since last time.
 
-## Features
+> Only scan networks you own or are authorised to assess.
 
-- Subnet scanning with ping sweep
-- MAC address tracking across reboots
-- IP change detection
-- Host status persistence (active/inactive/suspect)
-- GUI interface with real-time updates
+## Quick start
 
-## Build Artifacts
+### Windows executable (no Python needed)
 
-PyInstaller executable (`dist/CyberTracker2026.exe`) included in this repo.
+Download or clone this repo and run the main build:
 
-## Source
+```text
+dist\CyberTracker2026.exe
+```
 
-- `network_tracker.py` — Main application source
-- `CyberTracker2026.spec` — PyInstaller build configuration
-- `dist/` — Compiled executables
-- `build/` — Build artifacts (can be ignored)
+That is the one to use. The other two executables in `dist/` are older
+experimental builds kept for reference (see [Executables](#executables)) —
+you do not need them.
 
-## Usage
+### From source (Windows, macOS, Linux)
+
+Requires Python 3.10+ with Tkinter (included with most Python installers;
+on Debian/Ubuntu: `sudo apt install python3-tk`). The app itself uses only
+the Python standard library — nothing to `pip install`.
 
 ```bash
+git clone https://github.com/mwbreur/CyberTracker.git
+cd CyberTracker
 python network_tracker.py
 ```
 
-Or run the compiled executable:
+If Tkinter is unavailable the app falls back to a CLI mode and logs a
+warning. Scanning relies on system tools (`ping`, ARP table), so results
+can differ slightly per platform and may need the usual firewall prompts
+allowed on first run.
+
+## Features
+
+- Subnet scanning with ping sweep (defaults to your local /24; editable in the GUI)
+- MAC address tracking across reboots
+- IP change detection
+- Host status persistence (active/inactive/suspect)
+- Port & service probing with banner grabbing
+- UPnP/SSDP discovery
+- GUI with real-time updates, plus JSON/CSV export
+
+## Executables
+
+`dist/` contains three PyInstaller builds (~12 MB each). They are **not**
+three editions of the app:
+
+| File | What it is |
+|---|---|
+| `CyberTracker2026.exe` | **The current build — run this one.** Matches `CyberTracker2026.spec`. |
+| `CyberTracker2026-test.exe` | An older test build. Kept for reference; not documented or supported. |
+| `CyberTracker2026double ports.exe` | An older experimental build (the name suggests a port-scanning variant; its exact differences from the main build are not recorded). Not supported. |
+
+Going forward, new builds should be published as
+[GitHub Releases](https://github.com/mwbreur/CyberTracker/releases) assets
+instead of being committed to `dist/`, so clones stay small and each build
+is tied to a version. `.gitignore` now ignores new `dist/*.exe` files; the
+three builds already tracked stay in the repo until they are deliberately
+removed.
+
+To build the executable yourself (Windows):
+
 ```bash
-./dist/CyberTracker2026.exe
+pip install pyinstaller
+pyinstaller CyberTracker2026.spec
 ```
 
-## Data Storage
+## Source layout
 
-Host data is stored locally in `network_hosts.json` for persistent tracking between runs. This file is generated at runtime and ignored by Git; do not commit real network inventories.
+- `network_tracker.py` — main application (GUI + scanning)
+- `CyberTracker2026.spec` — PyInstaller build configuration
+- `tests/` — regression tests
+- `dist/` — committed Windows builds (see above)
+- `build/` — PyInstaller intermediates (ignored by Git)
 
+## Data storage
+
+Host data is stored locally in `network_hosts.json` next to where you run
+the app, so tracking persists between runs. Runtime files
+(`network_hosts.json`, `network_tracker.log`) are ignored by Git — do not
+commit real network inventories.
 
 ## Development checks
-
-The application uses Python's standard library. Run the lightweight regression suite with:
 
 ```bash
 python -m unittest discover -s tests -v
 python -m compileall -q network_tracker.py tests
 ```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for how to report bugs and propose
+changes.
+
+## License
+
+[MIT](LICENSE) — you may use, copy, modify and redistribute this software,
+provided the copyright and permission notice are retained. It is provided
+"as is", without warranty of any kind.

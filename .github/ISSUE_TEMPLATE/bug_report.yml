@@ -1,0 +1,25 @@
+name: Bug report
+description: Something does not work as expected
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead. Do not paste real host inventories or MAC addresses.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: How are you running it?
+      description: e.g. dist/CyberTracker2026.exe, or python network_tracker.py (Python version)
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      placeholder: e.g. Windows 11, Ubuntu 24.04, macOS 15
+    validations:
+      required: true
