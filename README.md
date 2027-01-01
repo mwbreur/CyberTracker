@@ -119,6 +119,10 @@ python -m compileall -q network_tracker.py tests
 See [CONTRIBUTING.md](CONTRIBUTING.md) for how to report bugs and propose
 changes.
 
+## Support
+
+CyberTracker is a hobby project, free to use. If it is useful to you and you would like to chip in towards the time and hosting behind it, you can do so via [PayPal](https://paypal.me/MichielBreur) — entirely optional, and always appreciated.
+
 ## License
 
 [MIT](LICENSE) — you may use, copy, modify and redistribute this software,
