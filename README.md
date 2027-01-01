@@ -123,6 +123,10 @@ changes.
 
 CyberTracker is a hobby project, free to use. If it is useful to you and you would like to chip in towards the time and hosting behind it, you can do so via [PayPal](https://paypal.me/MichielBreur) — entirely optional, and always appreciated.
 
+## Security
+
+Please see [SECURITY.md](SECURITY.md) for private vulnerability reporting and safe-testing guidance.
+
 ## License
 
 [MIT](LICENSE) — you may use, copy, modify and redistribute this software,
