@@ -1,7 +1,9 @@
-name: base
+# Optional Conda environment for local development.
+# CI does not use this file: it runs setup-python + unittest on Python 3.11
+# (see .github/workflows/), and the app itself is stdlib-only, so this file
+# only needs to provide a matching Python.
+name: cybertracker
 channels:
   - conda-forge
 dependencies:
-  - python=3.10
-  - flake8
-  - pytest
+  - python=3.11
