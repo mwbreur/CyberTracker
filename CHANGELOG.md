@@ -8,6 +8,11 @@ shown in the GUI title and by `--version`.
 
 ## [Unreleased]
 
+### Added
+
+- `SECURITY.md` private reporting policy (#8) and Dependabot coverage for
+  workflow actions (the app itself is standard-library only).
+
 ## [1.0.0] - 2027-01-01
 
 First versioned release. The app previously shipped as unversioned

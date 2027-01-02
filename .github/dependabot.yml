@@ -1,0 +1,9 @@
+version: 2
+updates:
+  # Keeps workflow actions current via PRs. The app itself is standard
+  # library only, so there are no package dependencies to watch.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 3
