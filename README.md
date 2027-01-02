@@ -117,7 +117,8 @@ python -m compileall -q network_tracker.py tests
 ```
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for how to report bugs and propose
-changes.
+changes, and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) for community
+standards.
 
 ## Support
 

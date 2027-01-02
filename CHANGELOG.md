@@ -12,10 +12,16 @@ shown in the GUI title and by `--version`.
 
 - `SECURITY.md` private reporting policy (#8) and Dependabot coverage for
   workflow actions (the app itself is standard-library only).
+- PayPal donation link in the README Support section (#7).
+- `CODE_OF_CONDUCT.md` (Contributor Covenant 2.1) and an issue-template
+  config linking private security reporting; CONTRIBUTING now describes
+  the branch/PR flow, where to ask questions, and the spare-time review
+  pace.
 
 ## [1.0.0] - 2027-01-01
 
-First versioned release. The app previously shipped as unversioned
+First versioned release (prepared 2027-01-01; publishing the GitHub
+Release asset is tracked in issue #4). The app previously shipped as unversioned
 committed executables in `dist/`; from here, builds are published as
 GitHub Releases assets (see `docs/RELEASING.md`).
 
